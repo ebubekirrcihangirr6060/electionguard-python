@@ -5,6 +5,7 @@ from unittest.mock import patch
 from tests.base_test_case import BaseTestCase
 
 from electionguard.scheduler import Scheduler, use_scheduler
+from electionguard.singleton import Singleton
 
 
 def _callable(data: int):
@@ -83,3 +84,18 @@ class TestScheduler(BaseTestCase):
         # Assert
         self.assertEqual(process_pool.call_count, 2)
         process_pool.return_value.close.assert_called_once()
+
+    @patch("electionguard.scheduler.ThreadPool")
+    @patch("electionguard.scheduler.ProcessPool")
+    def test_closed_scheduler_is_not_shared(self, _process_pool, _thread_pool):
+        with patch.dict(Singleton._instances, clear=True):
+            # Arrange
+            with use_scheduler(None) as closed:
+                pass
+
+            # Act
+            shared = Scheduler.get_instance()
+
+            # Assert
+            self.assertIsNot(shared, closed)
+            self.assertIs(Scheduler.get_instance(), shared)

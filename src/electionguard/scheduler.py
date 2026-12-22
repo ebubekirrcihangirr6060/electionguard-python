@@ -57,6 +57,9 @@ class Scheduler(Singleton, AbstractContextManager):
         self.__process_pool.close()
         self.__thread_pool.close()
         self._is_open = False
+        # get_instance() must not hand out closed pools
+        if Singleton._instances.get(type(self)) is self:
+            del Singleton._instances[type(self)]
 
     @staticmethod
     def cpu_count() -> int:

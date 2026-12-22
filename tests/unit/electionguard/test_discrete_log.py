@@ -19,6 +19,7 @@ from electionguard.group import (
     g_pow_p,
     pow_p,
 )
+from electionguard.singleton import Singleton
 from electionguard.utils import get_optional
 
 # far beyond any value the rest of the suite decrypts, so it is never cached
@@ -118,3 +119,23 @@ class TestDiscreteLog(BaseTestCase):
 
         # Assert
         self.assertEqual(cache, {g_pow_p(i): i for i in range(6)})
+
+    @patch.dict(Singleton._instances)
+    def test_precompute_fills_gaps_left_by_sparse_lookups(self):
+        for use_async in (False, True):
+            with self.subTest(use_async=use_async):
+                # Arrange
+                dlog = DiscreteLog()
+                dlog._cache = {ONE_MOD_P: 0}
+                with patch("electionguard.discrete_log._MAX_CACHE_FILL", 10):
+                    dlog.discrete_log(g_pow_p(100))
+
+                # Act
+                if use_async:
+                    asyncio.run(dlog.precompute_cache_async(50))
+                else:
+                    dlog.precompute_cache(50)
+                dlog.set_lazy_evaluation(False)
+
+                # Assert
+                self.assertEqual(dlog.discrete_log(g_pow_p(50)), 50)

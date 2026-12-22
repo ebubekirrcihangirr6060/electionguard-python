@@ -113,13 +113,17 @@ def precompute_discrete_log_cache(
     if not cache:
         cache = _INITIAL_CACHE
 
-    current_element = list(cache)[-1]
-    prev_exponent = cache[current_element]
+    # lazy lookups can leave sparse entries, so resume below the first gap
+    exponents = set(cache.values())
+    prev_exponent = 0
+    while prev_exponent < max_exponent and prev_exponent + 1 in exponents:
+        prev_exponent += 1
 
     if prev_exponent >= max_exponent:
         return cache
 
     g = ElementModP(get_generator(), False)
+    current_element = pow_p(g, prev_exponent)
 
     for exponent in range(prev_exponent + 1, max_exponent + 1):
         current_element = mult_p(g, current_element)

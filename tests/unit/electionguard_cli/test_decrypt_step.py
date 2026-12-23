@@ -95,3 +95,7 @@ class TestDecryptStep(BaseTestCase):
     def test_decrypt_below_quorum_fails_clearly(self):
         with self.assertRaises(click.ClickException):
             self._decrypt(self.guardians[: QUORUM - 1])
+
+    def test_decrypt_counts_a_repeated_guardian_once(self):
+        with self.assertRaises(click.ClickException):
+            self._decrypt([self.guardians[0]] * QUORUM)

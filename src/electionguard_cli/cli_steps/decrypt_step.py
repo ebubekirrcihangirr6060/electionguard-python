@@ -47,6 +47,8 @@ class DecryptStep(CliStepBase):
         self.print_value("Spoiled ballots", ciphertext_tally.spoiled())
         self.print_value("Total ballots", len(ciphertext_tally))
 
+        # the same key file can be given more than once
+        guardians = list({guardian.id: guardian for guardian in guardians}.values())
         if len(guardians) < context.quorum:
             raise click.ClickException(
                 f"{len(guardians)} guardian(s) present, "

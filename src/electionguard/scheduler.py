@@ -28,9 +28,10 @@ class Scheduler(Singleton, AbstractContextManager):
     __thread_pool: Pool
 
     def __init__(self) -> None:
-        super().__init__()
         self._is_open = False
         self._open()
+        # shares the instance, so its pools must be open by now
+        super().__init__()
 
     def __enter__(self) -> Scheduler:
         if not self._is_open:

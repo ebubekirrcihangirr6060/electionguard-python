@@ -1,5 +1,7 @@
 # pylint: disable=consider-using-with
+from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
+from time import sleep
 from unittest.mock import patch
 
 from tests.base_test_case import BaseTestCase
@@ -99,3 +101,27 @@ class TestScheduler(BaseTestCase):
             # Assert
             self.assertIsNot(shared, closed)
             self.assertIs(Scheduler.get_instance(), shared)
+
+    @patch("electionguard.scheduler.ThreadPool")
+    @patch("electionguard.scheduler.ProcessPool")
+    def test_get_instance_waits_for_open_pools(self, process_pool, _thread_pool):
+        # Arrange
+        def open_slowly(_processes):
+            sleep(0.1)
+            return process_pool.return_value
+
+        process_pool.side_effect = open_slowly
+
+        def get_open_instance(_index):
+            scheduler = Scheduler.get_instance()
+            return scheduler, scheduler._is_open
+
+        with patch.dict(Singleton._instances, clear=True):
+            # Act
+            with ThreadPoolExecutor(4) as executor:
+                results = list(executor.map(get_open_instance, range(4)))
+
+        # Assert
+        self.assertTrue(all(is_open for _, is_open in results))
+        self.assertEqual(len({id(scheduler) for scheduler, _ in results}), 1)
+        process_pool.assert_called_once()

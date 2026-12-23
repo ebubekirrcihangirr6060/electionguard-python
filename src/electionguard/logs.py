@@ -19,14 +19,13 @@ class ElectionGuardLog(Singleton):
     __stream_handler: logging.StreamHandler
 
     def __init__(self) -> None:
-        super().__init__()
-
         self.__logger = logging.getLogger("electionguard")
         # Pythong's logger will use the most restrictive of the logger level and the handler level,
         #   so set the logger to the lowest level the handler ever might log at
         self.__logger.setLevel(logging.DEBUG)
         self.__stream_handler = get_stream_handler(logging.INFO)
         self.__logger.addHandler(self.__stream_handler)
+        super().__init__()
 
     @staticmethod
     def __get_call_info() -> tuple[str, str, int]:
